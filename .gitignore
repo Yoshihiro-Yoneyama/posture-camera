@@ -1,0 +1,17 @@
+# 仮想環境(各自の PC で作るもの)
+.venv/
+# MediaPipe のモデル(初回起動時に自動でダウンロードされる)
+models/
+*.task
+*.part
+# 自分の基準姿勢と角度の記録(個人のデータなので公開しない)
+baseline.json
+logs/
+# 自分で調整する設定(見本は config.example.toml)。更新で上書きされないよう配布しない
+config.toml
+# 動作中のプロセス番号とエラーの記録
+posture.pid
+error.log
+# Python のキャッシュ
+__pycache__/
+*.pyc

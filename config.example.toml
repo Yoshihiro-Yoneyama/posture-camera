@@ -1,0 +1,48 @@
+# 姿勢検知アプリの設定の見本。
+# 初回起動時にこれをコピーして config.toml が作られます。調整は config.toml の方で行ってください。
+# 値を変えたらアプリを起動し直してください。
+
+[camera]
+index = 0          # 使うカメラの番号。/dev/video0 なら 0、/dev/video2 なら 2
+# 多くの Web カメラは 640x480 だと映像の中央を切り取るため、映る範囲が狭くなります。
+# 16:9 の 1280x720 にすると横に広く映ることが多いです(推定は内部で縮小するので精度への影響は小さい)
+width = 1280
+height = 720
+fps = 10           # カメラに頼むフレームレート(カメラによっては無視されます)
+zoom = -1          # カメラのズーム値。-1 なら触らない。対応カメラなら小さい値ほど広角(v4l2-ctl で範囲を確認)
+preview_scale = 0.6  # プレビュー画面の初期の大きさ(1.0 で等倍)。画面はマウスで拡大縮小もできます
+
+[detection]
+interval_seconds = 0.5   # 姿勢を推定する間隔(秒)。0.5 なら 1 秒に 2 回
+model = "full"           # lite / full / heavy。右ほど精度が上がり、重くなります(1 秒 2 回なら full で十分軽い)
+min_visibility = 0.5     # 耳や肩が「見えている」とみなす信頼度(0〜1)
+smoothing_samples = 3    # 直近何回分の角度の中央値を使うか(一瞬のブレを無視するため)
+
+[judge]
+neck_margin_deg = 12.0   # 首の角度が基準より何度前に倒れたら「悪い姿勢」とするか
+torso_margin_deg = 10.0  # 胴体の角度が基準より何度前に倒れたら「悪い姿勢」とするか
+use_torso = true         # 腰が机などで隠れて安定しないときは false にすると首だけで判定します
+hold_seconds = 5.0       # 悪い姿勢が何秒続いたら鳴らすか
+cooldown_seconds = 30.0  # 一度鳴らしたあと、次に鳴らすまで最低何秒あけるか
+hysteresis_deg = 3.0     # 一度「悪い」になったら、しきい値よりこの角度だけ戻るまで「悪い」のまま(ちらつき防止)
+missing_grace_seconds = 2.0  # 人が見えなくなっても、この秒数までは判定を続ける
+
+[away]
+after_minutes = 3.0           # 人が見えない状態がこの分数続いたら「離席中」とみなす
+check_interval_seconds = 5.0  # 離席中は何秒おきに戻ってきたか確認するか(推定の回数を減らして軽くする)
+pause_when_locked = true      # 画面ロック中(Super+L)はカメラを止める。GNOME のみ対応
+
+[alert]
+sound_file = ""   # 鳴らす音(.wav)。空なら自動で作るビープ音
+command = ""      # 再生コマンド(例: "paplay")。空なら pw-play → paplay → aplay の順に探します
+
+[calibration]
+seconds = 5.0                     # 良い姿勢を記録する時間(秒)
+baseline_file = "baseline.json"   # 記録した基準姿勢の保存先
+min_detection_rate = 0.7          # 記録中に耳と肩が取れた割合がこれ未満なら、やり直しを勧める
+max_spread_deg = 4.0              # 記録中の角度のぶれ(度)がこれより大きければ、やり直しを勧める
+
+[log]
+enabled = false   # true にすると毎回記録。false でも run --log を付けたときだけ記録します
+dir = "logs"      # 記録の保存先。起動ごとに angles-日付-時刻.csv を 1 つ作ります
+keep_files = 10   # 残すファイル数。これを超えたら古い順に消します(1 時間で約 0.5 MB)

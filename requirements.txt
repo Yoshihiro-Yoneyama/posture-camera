@@ -1,0 +1,5 @@
+# 姿勢推定(MediaPipe Pose Landmarker)。OpenCV(opencv-contrib-python)も一緒に入ります
+mediapipe>=0.10.14
+numpy
+# Python 3.10 のときだけ設定ファイル(TOML)の読み込みに使います。3.11 以降は標準機能で読めます
+tomli; python_version < "3.11"
