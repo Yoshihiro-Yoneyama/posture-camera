@@ -136,12 +136,12 @@ class CalibrationQualityTests(unittest.TestCase):
 class LogRotationTests(unittest.TestCase):
     def test_keeps_only_latest_files(self):
         import tempfile
-        from posture.app import new_log_file
+        from posture.app import Config, new_log_file
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             for i in range(12):
                 (d / f"angles-20261220-0000{i:02d}.csv").write_text("x")
-            new = new_log_file(d, keep_files=10)
+            new = new_log_file(Config({"log": {"dir": str(d), "keep_files": 10}}))
             new.write_text("x")
             files = sorted(d.glob("angles-*.csv"))
             self.assertEqual(len(files), 10)

@@ -37,7 +37,15 @@ Path=$APP_DIR
 Icon=camera-web
 Terminal=false
 Categories=Utility;
-Actions=stop;calibrate;preview;
+Actions=pause;resume;preview;calibrate;stop;
+
+[Desktop Action pause]
+Name=一時停止
+Exec=$RUN pause
+
+[Desktop Action resume]
+Name=再開
+Exec=$RUN resume
 
 [Desktop Action stop]
 Name=停止

@@ -119,6 +119,24 @@ def compute_angles(landmarks: Sequence[Point], width: int, height: int,
     return PostureAngles(side=side, neck_deg=neck, torso_deg=torso, facing=facing)
 
 
+def is_bad_from_devs(neck_dev: float, torso_dev: Optional[float], neck_margin: float,
+                     torso_margin: float, use_torso: bool = True, was_bad: bool = False,
+                     hysteresis: float = 0.0) -> bool:
+    """基準からのずれだけで良い/悪いを決める(ログの再生でも同じ判定を使うため分けてある)。"""
+    return bool(_reasons(neck_dev, torso_dev, neck_margin, torso_margin, use_torso,
+                         hysteresis if was_bad else 0.0))
+
+
+def _reasons(neck_dev: float, torso_dev: Optional[float], neck_margin: float,
+             torso_margin: float, use_torso: bool, shift: float) -> tuple[str, ...]:
+    reasons = []
+    if neck_dev > neck_margin - shift:
+        reasons.append("neck")
+    if use_torso and torso_dev is not None and torso_dev > torso_margin - shift:
+        reasons.append("torso")
+    return tuple(reasons)
+
+
 def judge(angles: PostureAngles, baseline: Baseline, neck_margin: float,
           torso_margin: float, use_torso: bool = True, was_bad: bool = False,
           hysteresis: float = 0.0) -> Judgement:
@@ -128,18 +146,14 @@ def judge(angles: PostureAngles, baseline: Baseline, neck_margin: float,
     was_bad=True のときは、しきい値から hysteresis 度だけ戻るまで「悪い」のままにします。
     境目付近で良い/悪いが行ったり来たりするのを防ぐためです(ヒステリシス)。
     """
-    shift = hysteresis if was_bad else 0.0
-    reasons = []
     neck_dev = angles.neck_deg - baseline.neck_deg
-    if neck_dev > neck_margin - shift:
-        reasons.append("neck")
     torso_dev = None
     if use_torso and angles.torso_deg is not None and baseline.torso_deg is not None:
         torso_dev = angles.torso_deg - baseline.torso_deg
-        if torso_dev > torso_margin - shift:
-            reasons.append("torso")
+    reasons = _reasons(neck_dev, torso_dev, neck_margin, torso_margin, use_torso,
+                       hysteresis if was_bad else 0.0)
     return Judgement(is_bad=bool(reasons), neck_dev=neck_dev, torso_dev=torso_dev,
-                     reasons=tuple(reasons))
+                     reasons=reasons)
 
 
 class AngleSmoother:

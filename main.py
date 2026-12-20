@@ -3,7 +3,8 @@
     python main.py calibrate [--preview]   良い姿勢を基準として記録する
     python main.py run [--preview]         姿勢を見張り、崩れたら音で知らせる
     python main.py run --log               角度を logs/ に CSV で記録しながら見張る
-    python main.py analyze-log logs/angles-….csv  記録した角度のずれの分布を見る
+    python main.py analyze-log [--days 7] [--apply]  数日分の記録を集計し、しきい値を提案する
+    python main.py pause / resume          動いている見張りを一時停止・再開する
     python main.py check-image 画像 [--out 出力画像]   1 枚の画像で角度を確かめる
     python main.py stop                    動いている見張りを止める
     python main.py test-sound              通知音だけ鳴らしてみる
@@ -58,9 +59,16 @@ def _main() -> None:
     p = sub.add_parser("check-image", help="1 枚の画像で角度を確かめる")
     p.add_argument("image", type=Path)
     p.add_argument("--out", type=Path, help="線を描いた画像の保存先")
-    p = sub.add_parser("analyze-log", help="記録した角度のずれの分布を見る")
-    p.add_argument("csv", type=Path)
+    p = sub.add_parser("analyze-log", help="数日分の記録を集計し、しきい値を提案する")
+    p.add_argument("paths", type=Path, nargs="*",
+                   help="記録のファイルかフォルダ(省略時は logs/ の全部)")
+    p.add_argument("--days", type=float, help="直近の何日分を使うか(省略時は全部)")
+    p.add_argument("--target", type=float, default=4.0,
+                   help="1 時間に何回まで鳴ってよいか(初期値 4)。この回数以下でいちばん厳しい値を提案します")
+    p.add_argument("--apply", action="store_true", help="提案した値を config.toml に書き込む")
     sub.add_parser("stop", help="動いている見張りを止める")
+    sub.add_parser("pause", help="動いている見張りを一時停止する(カメラも止まる)")
+    sub.add_parser("resume", help="一時停止した見張りを再開する")
     sub.add_parser("test-sound", help="通知音だけ鳴らす")
     args = parser.parse_args()
 
@@ -69,10 +77,14 @@ def _main() -> None:
     if args.command == "stop":
         app.stop()  # 止めるだけなら設定ファイルは要らない
         return
-    if args.command == "analyze-log":
-        app.analyze_log(args.csv)
+    if args.command in ("pause", "resume"):
+        app.pause(resume=args.command == "resume")
         return
     cfg = app.load_config(args.config)
+    if args.command == "analyze-log":
+        app.analyze_logs(cfg, args.paths, args.days, args.target, args.apply,
+                         args.config or app.CONFIG_PATH)
+        return
     if args.command == "calibrate":
         app.calibrate(cfg, args.preview)
     elif args.command == "run":

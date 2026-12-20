@@ -9,9 +9,15 @@ baseline.json
 logs/
 # 自分で調整する設定(見本は config.example.toml)。更新で上書きされないよう配布しない
 config.toml
-# 動作中のプロセス番号とエラーの記録
+# 動作中のプロセス番号・状態・指示と、エラーの記録
 posture.pid
+status.json
+.status.json.tmp
+control/
 error.log
+tray.log
+# しきい値を書き込む前の設定の控え
+config.toml.bak
 # Python のキャッシュ
 __pycache__/
 *.pyc
